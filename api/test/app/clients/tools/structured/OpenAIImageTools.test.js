@@ -17,6 +17,7 @@ jest.mock('@librechat/data-schemas', () => ({
 
 jest.mock('@librechat/api', () => ({
   formatToolError: jest.requireActual('@librechat/api').formatToolError,
+  withImageReferences: jest.requireActual('@librechat/api').withImageReferences,
   getImageData: jest.requireActual('@librechat/api').getImageData,
   assertImagePrompt: jest.requireActual('@librechat/api').assertImagePrompt,
   EMPTY_IMAGE_MESSAGE: jest.requireActual('@librechat/api').EMPTY_IMAGE_MESSAGE,
@@ -770,5 +771,17 @@ describe('OpenAIImageTools - image editing output options', () => {
     expect(result[1].content[0].image_url.url).toBe(
       'data:image/png;base64,base64-encoded-image-data',
     );
+  });
+
+  it('rejects unresolved reference image IDs without issuing an edit request', async () => {
+    const [, imageEditTool] = buildTools('png');
+
+    const [text] = await imageEditTool.func({
+      prompt: 'edit missing reference',
+      image_ids: ['missing-file-id'],
+    });
+
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(text).toContain('Reference image IDs could not be resolved');
   });
 });
